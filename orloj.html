@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Orloj – SVG + JS</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: sans-serif;
+        }
+
+        svg {
+            background: #1b1b1b;
+            border-radius: 50%;
+        }
+
+        text {
+            text-anchor: middle;
+            dominant-baseline: middle;
+            fill: #ddd;
+            font-size: 14px;
+        }
+
+        .zodiac {
+            fill: #c9a24d;
+            font-size: 22px;
+            transition: fill 0.3s, filter 0.3s;
+        }
+
+        .zodiac.active {
+            fill: #ffe28a;
+            filter: drop-shadow(0 0 4px #ffe28a);
+        }
+    </style>
+</head>
+
+<body>
+
+    <svg viewBox="-200 -200 400 400" width="520">
+
+        <!-- bordo -->
+        <circle r="190" fill="none" stroke="#888" stroke-width="4" />
+
+        <!-- arco giorno / notte -->
+        <g id="day-night">
+            <!-- notte -->
+            <path d="M 0 -170 A 170 170 0 0 0 0 170" stroke="#1c2a44" stroke-width="40" fill="none" />
+            <!-- giorno -->
+            <path d="M 0 170 A 170 170 0 0 0 0 -170" stroke="#d6c27a" stroke-width="40" fill="none" />
+        </g>
+
+        <!-- ore -->
+        <g id="hours"></g>
+
+        <!-- ECLITTICA -->
+        <g id="ecliptic-tilt" transform="rotate(-23.44)">
+            <g id="ecliptic-scale" transform="scale(1,0.92)">
+
+                <!-- anello zodiacale -->
+                <g id="zodiac-ring">
+                    <circle r="120" fill="none" stroke="#c9a24d" stroke-width="3" />
+                    <g id="zodiac-symbols"></g>
+                </g>
+
+                <!-- Sole sull'eclittica -->
+                <g id="sun-ecliptic">
+                    <line x1="0" y1="0" x2="0" y2="-120" stroke="gold" stroke-width="3" />
+                    <circle cx="0" cy="-120" r="8" fill="gold" />
+                </g>
+
+            </g>
+        </g>
+
+        <!-- lancette orologio -->
+        <g id="clock-hands">
+
+            <!-- ore -->
+            <g id="hour-hand">
+                <line x1="0" y1="10" x2="0" y2="-70" stroke="#eee" stroke-width="6" stroke-linecap="round" />
+            </g>
+
+            <!-- minuti -->
+            <g id="minute-hand">
+                <line x1="0" y1="15" x2="0" y2="-110" stroke="#ddd" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- secondi -->
+            <g id="second-hand">
+                <line x1="0" y1="20" x2="0" y2="-130" stroke="#ff5555" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+        </g>
+<g id="bohemian-hand">
+  <line x1="0" y1="20" x2="0" y2="-150"
+        stroke="#ffd966"
+        stroke-width="3"
+        stroke-dasharray="6 4"/>
+</g>
+
+        <!-- Luna semplice -->
+        <g id="moon-hand">
+            <line x1="0" y1="0" x2="0" y2="-100" stroke="silver" stroke-width="2" />
+            <circle cx="0" cy="-100" r="6" fill="silver" />
+        </g>
+        <circle r="6" fill="#ccc" />
+    </svg>
+
+    <script>
+        /* ===== RIFERIMENTI ===== */
+        const hoursGroup = document.getElementById("hours");
+        const zodiacGroup = document.getElementById("zodiac-symbols");
+        const zodiacRing = document.getElementById("zodiac-ring");
+        const sun = document.getElementById("sun-ecliptic");
+        const moon = document.getElementById("moon-hand");
+        const lat = 50.0755 * Math.PI / 180; // Praga
+
+
+        /* ===== ORE ===== */
+        for (let h = 0; h < 24; h++) {
+            const angle = h * 15;
+            const r = 160;
+
+            const x = r * Math.sin(angle * Math.PI / 180);
+            const y = -r * Math.cos(angle * Math.PI / 180);
+
+            const t = document.createElementNS(
+                "http://www.w3.org/2000/svg", "text"
+            );
+            t.setAttribute("x", x);
+            t.setAttribute("y", y);
+            t.textContent = h;
+            hoursGroup.appendChild(t);
+        }
+
+        /* ===== ZODIACO ===== */
+        const zodiac = [
+            "\u2648", "\u2649", "\u264A", "\u264B",
+            "\u264C", "\u264D", "\u264E", "\u264F",
+            "\u2650", "\u2651", "\u2652", "\u2653"
+        ];
+
+        zodiac.forEach((sign, i) => {
+            const angle = i * 30;
+            const r = 120;
+
+            const x = r * Math.sin(angle * Math.PI / 180);
+            const y = -r * Math.cos(angle * Math.PI / 180);
+
+            const t = document.createElementNS(
+                "http://www.w3.org/2000/svg", "text"
+            );
+            t.setAttribute("x", x);
+            t.setAttribute("y", y);
+            t.setAttribute("class", "zodiac");
+            t.setAttribute("data-index", i);
+            t.textContent = sign;
+
+            zodiacGroup.appendChild(t);
+        });
+
+        /* ===== TEMPO ===== */
+        const yearDays = 365.2422;
+        const springEquinox = new Date("2024-03-20T03:00:00Z");
+
+        function update() {
+            const now = new Date();
+            const hourHand = document.getElementById("hour-hand");
+            const minuteHand = document.getElementById("minute-hand");
+            const secondHand = document.getElementById("second-hand");
+
+            /* Sole giornaliero */
+            const hours =
+                now.getHours() +
+                now.getMinutes() / 60 +
+                now.getSeconds() / 3600;
+
+            const lat = 50.0755 * Math.PI / 180; // Praga
+
+            const sunAngle = hours * 15;
+            sun.setAttribute(
+                "transform",
+                `rotate(${sunAngle - 90})`
+            );
+
+            /* Zodiaco annuale */
+            const zodiacAngle =
+                ((now - springEquinox) /
+                    (1000 * 60 * 60 * 24 * yearDays)) * 360;
+            // declinazione solare (approssimata)
+            const declination =
+                Math.asin(
+                    Math.sin(23.44 * Math.PI / 180) *
+                    Math.sin(zodiacAngle * Math.PI / 180)
+                );
+
+            zodiacRing.setAttribute(
+                "transform",
+                `rotate(${zodiacAngle})`
+            );
+
+            /* Segno attivo */
+            const solarLongitude =
+                (sunAngle + zodiacAngle + 360) % 360;
+
+            const activeSign =
+                Math.floor(solarLongitude / 30);
+
+            document.querySelectorAll(".zodiac")
+                .forEach(el => {
+                    el.classList.toggle(
+                        "active",
+                        Number(el.dataset.index) === activeSign
+                    );
+                });
+
+            /* Luna semplice */
+            moon.setAttribute(
+                "transform",
+                `rotate(${sunAngle * 0.9})`
+            );
+            const cosH =
+                -Math.tan(lat) * Math.tan(declination);
+
+            // clamp per sicurezza
+            const H = Math.acos(
+                Math.min(1, Math.max(-1, cosH))
+            );
+
+            // durata giorno in ore
+            const dayLength = (2 * H * 24) / (2 * Math.PI);
+
+            // orari
+            const sunrise = 12 - dayLength / 2;
+            const sunset = 12 + dayLength / 2;
+            let bohemianHour;
+
+            const nowHours =
+                now.getHours() +
+                now.getMinutes() / 60 +
+                now.getSeconds() / 3600;
+
+            if (nowHours >= sunset) {
+                bohemianHour =
+                    ((nowHours - sunset) * 24) /
+                    (24 - dayLength);
+            } else {
+                bohemianHour =
+                    ((nowHours + (24 - sunset)) * 24) /
+                    (24 - dayLength);
+            }
+
+
+            /* ===== LANCETTE CLASSICHE ===== */
+            const s = now.getSeconds() + now.getMilliseconds() / 1000;
+            const m = now.getMinutes() + s / 60;
+            const h = (now.getHours() % 12) + m / 60;
+
+            secondHand.setAttribute(
+                "transform",
+                `rotate(${s * 6})`
+            );
+
+            minuteHand.setAttribute(
+                "transform",
+                `rotate(${m * 6})`
+            );
+
+            hourHand.setAttribute(
+                "transform",
+                `rotate(${h * 30})`
+            );
+
+            requestAnimationFrame(update);
+        }
+
+        update();
+    </script>
+
+</body>
+
+</html>

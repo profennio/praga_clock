@@ -1,0 +1,72 @@
+function update() {
+  const now = new Date();
+  const hourHand   = document.getElementById("hour-hand");
+const minuteHand = document.getElementById("minute-hand");
+const secondHand = document.getElementById("second-hand");
+
+  /* Sole giornaliero */
+  const hours =
+    now.getHours() +
+    now.getMinutes() / 60 +
+    now.getSeconds() / 3600;
+
+  const sunAngle = hours * 15;
+  sun.setAttribute(
+    "transform",
+    `rotate(${sunAngle - 90})`
+  );
+
+  /* Zodiaco annuale */
+  const zodiacAngle =
+    ((now - springEquinox) /
+    (1000 * 60 * 60 * 24 * yearDays)) * 360;
+
+  zodiacRing.setAttribute(
+    "transform",
+    `rotate(${zodiacAngle})`
+  );
+
+  /* Segno attivo */
+  const solarLongitude =
+    (sunAngle + zodiacAngle + 360) % 360;
+
+  const activeSign =
+    Math.floor(solarLongitude / 30);
+
+  document.querySelectorAll(".zodiac")
+    .forEach(el => {
+      el.classList.toggle(
+        "active",
+        Number(el.dataset.index) === activeSign
+      );
+    });
+
+  /* Luna semplice */
+  moon.setAttribute(
+    "transform",
+    `rotate(${sunAngle * 0.9})`
+  );
+  
+/* ===== LANCETTE CLASSICHE ===== */
+const s = now.getSeconds() + now.getMilliseconds() / 1000;
+const m = now.getMinutes() + s / 60;
+const h = (now.getHours() % 12) + m / 60;
+
+secondHand.setAttribute(
+  "transform",
+  `rotate(${s * 6})`
+);
+
+minuteHand.setAttribute(
+  "transform",
+  `rotate(${m * 6})`
+);
+
+hourHand.setAttribute(
+  "transform",
+  `rotate(${h * 30})`
+);
+
+
+  requestAnimationFrame(update);
+}
