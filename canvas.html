@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>canvas</title>
+</head>
+<body>
+    
+<body>
+
+<canvas id="myCanvas" width="600" height="400"></canvas>
+
+
+</body>
+
+<script>
+const canvas = document.getElementById("myCanvas");
+const ctx = canvas.getContext("2d");
+ctx.fillStyle = "red";
+ctx.fillRect(0, 0, 150, 75)
+
+ var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+//let cv=document.getElementById("myCanvas")
+var px=pixels.data
+console.log(px)
+//let ctx=cv.getContext("2d")
+let np=canvas.width*canvas.height
+console.log(np)
+let newpixels=[]
+for(let i=0;i<np;i++){
+newpixels[i]=200
+}
+ ctx.putImageData(pixels.data, 0, 0);
+
+</script>
+</body>
+</html>
