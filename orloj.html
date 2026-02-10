@@ -101,7 +101,7 @@
 <g id="bohemian-hand">
   <line x1="0" y1="20" x2="0" y2="-150"
         stroke="#ffd966"
-        stroke-width="3"
+        stroke-width="6"
         stroke-dasharray="6 4"/>
 </g>
 
@@ -121,8 +121,10 @@
         const sun = document.getElementById("sun-ecliptic");
         const moon = document.getElementById("moon-hand");
         const lat = 50.0755 * Math.PI / 180; // Praga
+const bohemianHand =
+  document.getElementById("bohemian-hand");
 
-
+let bohemianHour;
         /* ===== ORE ===== */
         for (let h = 0; h < 24; h++) {
             const angle = h * 15;
@@ -226,6 +228,7 @@
                 "transform",
                 `rotate(${sunAngle * 0.9})`
             );
+            
             const cosH =
                 -Math.tan(lat) * Math.tan(declination);
 
@@ -240,7 +243,11 @@
             // orari
             const sunrise = 12 - dayLength / 2;
             const sunset = 12 + dayLength / 2;
-            let bohemianHour;
+            
+bohemianHand.setAttribute(
+  "transform",
+  `rotate(${bohemianHour * 15 - 90})`
+);
 
             const nowHours =
                 now.getHours() +
